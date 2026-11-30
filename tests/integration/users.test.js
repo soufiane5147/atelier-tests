@@ -53,3 +53,10 @@ describe('GET /users/:id', () => {
   });
 
 });
+describe('Security headers', () => {
+  test('ne doit pas exposer X-Powered-By', async () => {
+    const res = await request(app).get('/users/1');
+
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+});
