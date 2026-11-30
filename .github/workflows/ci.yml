@@ -1,5 +1,4 @@
-
-name: CI
+﻿name: CI
 
 on: [push, pull_request]
 
@@ -15,7 +14,7 @@ jobs:
       - name: Installer Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Installer les dependances
@@ -50,13 +49,53 @@ jobs:
       - name: Installer Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Installer les dependances
         run: npm ci
 
-      - name: Executer les tests d'integration
+      - name: Executer les tests integration
         run: npm run test:int
         env:
           DATABASE_URL: postgres://test:test@localhost:5432/testdb
+
+  sca:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dependances
+        run: npm ci
+
+      - name: Analyser les dependances
+        run: npm audit --audit-level=high
+
+  image-scan:
+    needs: [unit]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Construire l'image Docker
+        run: docker build -t atelier-app:${{ github.sha }} .
+
+      - name: Scanner l'image avec Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+            --exit-code 1 \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            atelier-app:${{ github.sha }}
